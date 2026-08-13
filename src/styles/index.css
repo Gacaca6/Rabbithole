@@ -1,0 +1,285 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------
+   Design tokens
+
+   Names are semantic, not literal, so a single theme flip changes the
+   whole surface without touching a component:
+
+     canvas   page background        ink        primary text
+     sunken   recessed wells         ink-dim    secondary text
+     surface  cards, sheets          ink-faint  tertiary / labels
+     raised   controls, buttons      hairline   1px separators
+   ------------------------------------------------------------------ */
+@theme {
+  /* Dark is the default theme. Light values live in the override block below. */
+  --color-canvas: #000000;
+  --color-sunken: #08080c;
+  --color-surface: #0e0e14;
+  --color-raised: #16161f;
+  --color-hairline: #23232e;
+  /* Text inputs need to read as recessed in dark and as filled in light —
+     one token so a field never disappears into the page. */
+  --color-field: #101018;
+  /* A selected segment must read as *lifted* in both themes, which means it
+     goes lighter in dark mode and white-plus-shadow in light. */
+  --color-selected: #272734;
+
+  /* Never pure white on pure black — at full contrast the text blooms and
+     smears on OLED panels. This is one notch down and reads cleaner. */
+  --color-ink: #ededf2;
+  --color-ink-dim: #9b98ad;
+  --color-ink-faint: #66647a;
+
+  --color-glow: #7c6bf5;
+  --color-glow-soft: #a594ff;
+
+  /* Domain hues. These stay constant across themes — the wheel is a
+     physical object and should look the same under any lighting. */
+  --color-history: #e8a33d;
+  --color-science: #4fc3f7;
+  --color-mind: #ff8fab;
+  --color-earth: #4dd0a0;
+  --color-culture: #ffd166;
+  --color-mechanism: #7c9eff;
+  --color-art: #b388ff;
+  --color-society: #9ce37d;
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+  /* ui-serif resolves to New York on iOS — a genuinely beautiful display face,
+     and it costs zero network requests. */
+  --font-display: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ------------------------------------------------------------------
+   Domain ink
+
+   The wheel keeps its vivid hues, but the same colour used as *text* has
+   to change with the theme — #FFD166 is invisible on white. These are the
+   text-safe variants, referenced as var(--ink-<domain>).
+   ------------------------------------------------------------------ */
+:root {
+  --ink-history: var(--color-history);
+  --ink-science: var(--color-science);
+  --ink-mind: var(--color-mind);
+  --ink-earth: var(--color-earth);
+  --ink-culture: var(--color-culture);
+  --ink-mechanism: var(--color-mechanism);
+  --ink-art: var(--color-art);
+  --ink-society: var(--color-society);
+
+  --glow-strength: 0.5;
+  --wheel-base: #0b0b13;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tabbar-height: 56px;
+  /*
+   * safe-area-inset-top ends exactly at the bottom edge of the status bar, so
+   * padding by it alone leaves a title touching the clock and battery icons.
+   * This is the breathing room iOS itself leaves below the status bar.
+   */
+  --header-gap: 16px;
+
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --color-canvas: #ffffff;
+  --color-sunken: #f1f1f6;
+  --color-surface: #f7f7fb;
+  --color-raised: #edecf3;
+  --color-hairline: #dedde8;
+  --color-field: #f1f1f7;
+  --color-selected: #ffffff;
+
+  --color-ink: #0c0c14;
+  --color-ink-dim: #4c4a5e;
+  --color-ink-faint: #7c7a90;
+
+  --color-glow: #6d5df6;
+  --color-glow-soft: #8b7bff;
+
+  /* Darkened to clear 4.5:1 against white. */
+  --ink-history: #a4670a;
+  --ink-science: #0369a1;
+  --ink-mind: #c2185b;
+  --ink-earth: #047857;
+  --ink-culture: #9a6b06;
+  --ink-mechanism: #3f51b5;
+  --ink-art: #6d28d9;
+  --ink-society: #4d7c0f;
+
+  --glow-strength: 0.28;
+  --wheel-base: #ffffff;
+
+  color-scheme: light;
+}
+
+/* ------------------------------------------------------------------
+   iOS foundations
+
+   These MUST live in @layer base. Unlayered rules beat layered ones in the
+   cascade, so an unlayered `button { background: none }` silently defeats
+   every `bg-*` utility Tailwind emits into @layer utilities.
+   ------------------------------------------------------------------ */
+@layer base {
+html,
+body,
+#root {
+  height: 100%;
+  /* 100dvh, never 100vh — iOS Safari's vh unit does not account for the
+     dynamic URL bar and will overflow the viewport. */
+  min-height: 100dvh;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+
+  /* Kill the rubber-band overscroll that instantly breaks the illusion
+     of a native app. */
+  overscroll-behavior: none;
+  overflow: hidden;
+
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+
+  transition:
+    background-color 320ms var(--ease-out-expo),
+    color 320ms var(--ease-out-expo);
+}
+
+/* Text is selectable only where it is genuinely useful. */
+input,
+textarea,
+[contenteditable='true'],
+[data-selectable] {
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* Anything under 16px causes iOS to zoom the viewport on focus. */
+input,
+textarea,
+select {
+  font-size: 16px;
+  font-family: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-ink-faint);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-glow-soft);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Scroll containers: momentum on, chaining off. */
+[data-scroll] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+}
+
+/* ------------------------------------------------------------------
+   Reduced motion — a real alternative path, not just "animation: none".
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Utilities
+   ------------------------------------------------------------------ */
+@layer utilities {
+  /* Every use of this is a screen header, so the status-bar gap is baked in. */
+  .pt-safe {
+    padding-top: calc(var(--safe-top) + var(--header-gap));
+  }
+  .pb-safe {
+    padding-bottom: var(--safe-bottom);
+  }
+  /* Clears the tab bar and the home indicator in one go. */
+  .pb-tabbar {
+    padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom) + 1rem);
+  }
+
+  /* The one piece of glow that survives on a pure-black canvas. */
+  .glow-ring {
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--color-glow) 40%, transparent),
+      0 0 32px -8px color-mix(in oklab, var(--color-glow) calc(var(--glow-strength) * 160%), transparent),
+      0 2px 20px -6px color-mix(in oklab, var(--color-glow) calc(var(--glow-strength) * 120%), transparent);
+  }
+
+  /* Minimum comfortable iOS touch target. */
+  .tap-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .numeric {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+  }
+}
+
+/* ------------------------------------------------------------------
+   Splash animation — rings arriving out of the dark, one after another.
+   ------------------------------------------------------------------ */
+@keyframes logo-ring {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: var(--ring-opacity, 1);
+    transform: scale(1);
+  }
+}
+
+@keyframes logo-core {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}

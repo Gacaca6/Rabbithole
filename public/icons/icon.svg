@@ -1,0 +1,29 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bg" cx="42%" cy="34%" r="85%">
+      <stop offset="0%" stop-color="#171334"/>
+      <stop offset="100%" stop-color="#07070C"/>
+    </radialGradient>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#CFC6FF"/>
+      <stop offset="100%" stop-color="#7C6BF5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+
+  <!-- A tunnel: concentric rings drifting toward a vanishing point. -->
+  <g fill="none" stroke-linecap="round">
+    <circle cx="256"   cy="256"   r="210" stroke="#3B3183" stroke-width="14" opacity="0.55"/>
+    <circle cx="262.3" cy="261.7" r="170" stroke="#4B3EA8" stroke-width="12.5" opacity="0.65"/>
+    <circle cx="268.6" cy="267.4" r="134" stroke="#5B4CCB" stroke-width="11" opacity="0.75"/>
+    <circle cx="274.9" cy="273.2" r="102" stroke="#6D5DF6" stroke-width="9.5" opacity="0.85"/>
+    <circle cx="281.1" cy="278.9" r="74"  stroke="#8B7BFF" stroke-width="8" opacity="0.9"/>
+    <circle cx="287.4" cy="284.6" r="50"  stroke="#A594FF" stroke-width="6.5"/>
+    <circle cx="293.7" cy="290.3" r="30"  stroke="#C7BCFF" stroke-width="5"/>
+    <circle cx="300"   cy="296"   r="14"  stroke="#EFEBFF" stroke-width="4"/>
+  </g>
+
+  <circle cx="300" cy="296" r="40" fill="url(#core)" opacity="0.9"/>
+</svg>

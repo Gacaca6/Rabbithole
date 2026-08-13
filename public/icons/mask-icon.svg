@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!--
+    Safari pinned-tab icon. Must be a single-colour SVG with no fills other
+    than black — Safari recolours it to the user's chosen tint.
+    Solid rings rather than strokes, so it stays legible at 16px.
+  -->
+  <path fill-rule="evenodd" d="
+    M256 46a210 210 0 1 0 0 420 210 210 0 0 0 0-420zm0 32a178 178 0 1 1 0 356 178 178 0 0 1 0-356z
+    M262 92a170 170 0 1 0 0 340 170 170 0 0 0 0-340zm0 30a140 140 0 1 1 0 280 140 140 0 0 1 0-280z
+    M269 122a134 134 0 1 0 0 268 134 134 0 0 0 0-268zm0 28a106 106 0 1 1 0 212 106 106 0 0 1 0-212z
+    M275 154a102 102 0 1 0 0 204 102 102 0 0 0 0-204zm0 26a76 76 0 1 1 0 152 76 76 0 0 1 0-152z
+    M281 182a74 74 0 1 0 0 148 74 74 0 0 0 0-148zm0 24a50 50 0 1 1 0 100 50 50 0 0 1 0-100z
+    M287 234a50 50 0 1 0 0 100 50 50 0 0 0 0-100zm0 22a28 28 0 1 1 0 56 28 28 0 0 1 0-56z
+  "/>
+  <circle cx="300" cy="296" r="20"/>
+</svg>
