@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { isIOS, isStandalone, requestPersistentStorage } from '@/lib/platform'
 import { markInstalled } from '@/db/profile'
 
@@ -32,15 +32,21 @@ export function InstallCoach({ earned }: { earned: boolean }) {
 
   const ios = isIOS()
 
+  if (!open) return null
+
+  /*
+   * Dismissal is a plain unmount rather than an AnimatePresence exit. This
+   * backdrop covers the whole screen, and AnimatePresence holds a child
+   * mounted until its exit animation finishes — which never happens while iOS
+   * has requestAnimationFrame stopped. A coach card that outlives its own
+   * dismissal would block every tap in the app.
+   */
   return (
-    <AnimatePresence>
-      {open && (
-        <>
-          <motion.div
+    <>
+      <motion.div
             className="fixed inset-0 z-40 bg-canvas/70 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
             onClick={dismiss}
           />
           <motion.div
@@ -50,7 +56,6 @@ export function InstallCoach({ earned }: { earned: boolean }) {
             style={{ paddingBottom: 'var(--safe-bottom)' }}
             initial={{ y: '110%' }}
             animate={{ y: 0 }}
-            exit={{ y: '110%' }}
             transition={{ type: 'spring', stiffness: 380, damping: 38 }}
           >
             <div className="px-6 pt-6 pb-5">
@@ -89,10 +94,8 @@ export function InstallCoach({ earned }: { earned: boolean }) {
                 Not now
               </button>
             </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+      </motion.div>
+    </>
   )
 }
 

@@ -406,9 +406,9 @@ export function ConstellationScreen() {
         </AnimatePresence>
       </div>
 
-      <AnimatePresence>
-        {reading && <NoteDetail session={reading} onClose={() => setReading(null)} />}
-      </AnimatePresence>
+      {/* Not wrapped in AnimatePresence — a full-screen sheet must be able to
+          close without waiting on an animation frame. See App.tsx. */}
+      {reading && <NoteDetail session={reading} onClose={() => setReading(null)} />}
     </>
   )
 }

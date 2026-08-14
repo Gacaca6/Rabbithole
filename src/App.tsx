@@ -46,6 +46,9 @@ const EMPTY_TOTALS: Totals = { completed: 0, domains: 0, words: 0, consolidated:
  */
 const SPLASH_MS = 1250
 
+/** Must match the CSS transition duration in Splash. */
+const SPLASH_FADE_MS = 450
+
 type Phase =
   | { kind: 'idle' }
   | { kind: 'hunt' }
@@ -57,7 +60,8 @@ export default function App() {
   const [landing, setLanding] = useState<Landing | null>(null)
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [toast, setToast] = useState<string | null>(null)
-  const [splashDone, setSplashDone] = useState(false)
+  const [minSplashElapsed, setMinSplashElapsed] = useState(false)
+  const [splashGone, setSplashGone] = useState(false)
 
   const totals = useLiveQuery(() => getTotals(), [], EMPTY_TOTALS)
   const dueCount = useLiveQuery(() => countDueReviews(), [], 0)
@@ -71,7 +75,7 @@ export default function App() {
       setProfile(loaded)
     })()
     void requestPersistentStorage()
-    const timer = setTimeout(() => setSplashDone(true), SPLASH_MS)
+    const timer = setTimeout(() => setMinSplashElapsed(true), SPLASH_MS)
     return () => clearTimeout(timer)
   }, [])
 
@@ -101,6 +105,13 @@ export default function App() {
     return () => clearTimeout(timer)
   }, [toast])
 
+  // Unmount the splash a fixed time after the fade starts.
+  useEffect(() => {
+    if (!profile || !minSplashElapsed) return
+    const timer = setTimeout(() => setSplashGone(true), SPLASH_FADE_MS)
+    return () => clearTimeout(timer)
+  }, [profile, minSplashElapsed])
+
   const onSaved = useCallback(async () => {
     setPhase({ kind: 'idle' })
     setLanding(null)
@@ -114,7 +125,13 @@ export default function App() {
     setLanding(null)
   }, [])
 
-  const showSplash = !profile || !splashDone
+  // Stable identity: the hunt screen's automatic hand-off keys a timeout off
+  // this, and a callback that changed every render would keep resetting it.
+  const startCapture = useCallback((startedAt: number, plannedMs: number) => {
+    setPhase({ kind: 'capture', startedAt, plannedMs })
+  }, [])
+
+  const showSplash = !profile || !minSplashElapsed
   const needsOnboarding = Boolean(profile) && !profile!.onboardedAt
 
   return (
@@ -154,28 +171,41 @@ export default function App() {
         </>
       )}
 
+      {/*
+        These two are deliberately NOT wrapped in AnimatePresence.
+
+        AnimatePresence keeps a child mounted until its exit animation
+        finishes, and those animations are driven by requestAnimationFrame —
+        which iOS stops dead the moment the app is backgrounded or the screen
+        locks. That is precisely when these screens change hands: the hunt
+        timer runs out while the user is away researching. A frozen exit meant
+        the sheet never unmounted and the only way out was force-quitting the
+        app.
+
+        Entry is still animated (initial/animate need no presence tracking).
+        Only the exit is given up, so leaving is now a plain React unmount that
+        cannot stall.
+      */}
       <Suspense fallback={null}>
-        <AnimatePresence>
-          {phase.kind === 'hunt' && landing && (
-            <HuntScreen
-              key={`hunt-${landing.spinId}`}
-              topic={landing.topic}
-              onWrite={(startedAt, plannedMs) => setPhase({ kind: 'capture', startedAt, plannedMs })}
-              onAbandon={abandon}
-            />
-          )}
-          {phase.kind === 'capture' && landing && (
-            <CaptureScreen
-              key={`capture-${landing.spinId}`}
-              topic={landing.topic}
-              spinId={landing.spinId}
-              startedAt={phase.startedAt}
-              plannedMs={phase.plannedMs}
-              onClose={abandon}
-              onSaved={onSaved}
-            />
-          )}
-        </AnimatePresence>
+        {phase.kind === 'hunt' && landing && (
+          <HuntScreen
+            key={`hunt-${landing.spinId}`}
+            topic={landing.topic}
+            onWrite={startCapture}
+            onAbandon={abandon}
+          />
+        )}
+        {phase.kind === 'capture' && landing && (
+          <CaptureScreen
+            key={`capture-${landing.spinId}`}
+            topic={landing.topic}
+            spinId={landing.spinId}
+            startedAt={phase.startedAt}
+            plannedMs={phase.plannedMs}
+            onClose={abandon}
+            onSaved={onSaved}
+          />
+        )}
       </Suspense>
 
       <AnimatePresence>
@@ -203,7 +233,12 @@ export default function App() {
         </Suspense>
       )}
 
-      <AnimatePresence>{showSplash && <Splash key="splash" />}</AnimatePresence>
+      {/*
+        Removal is driven by a timeout, not by the fade reporting that it
+        finished. At z-100 this covers the whole app, so it must come down even
+        if the device never paints the animation.
+      */}
+      {!splashGone && <Splash leaving={!showSplash} />}
     </>
   )
 }

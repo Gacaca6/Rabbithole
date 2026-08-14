@@ -7,13 +7,19 @@ import { Logo } from './Logo'
  * covers every device and every browser — and it costs nothing to download,
  * which matters on a slow connection.
  */
-export function Splash() {
+export function Splash({ leaving = false }: { leaving?: boolean }) {
   return (
-    <motion.div
-      className="fixed inset-0 z-[100] grid place-items-center bg-canvas"
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+    <div
+      /*
+       * The fade-out is a plain CSS transition, and App unmounts this on a
+       * timeout rather than when the animation reports finishing. A
+       * Framer exit would need AnimatePresence, which keeps the child mounted
+       * until requestAnimationFrame completes the animation — and iOS stops
+       * rAF whenever the app is backgrounded. A splash that outlives its
+       * animation covers the entire app at z-100.
+       */
+      className="fixed inset-0 z-[100] grid place-items-center bg-canvas transition-opacity duration-[450ms] ease-out"
+      style={{ opacity: leaving ? 0 : 1, pointerEvents: leaving ? 'none' : undefined }}
     >
       <div className="flex flex-col items-center">
         <div className="relative">
@@ -47,6 +53,6 @@ export function Splash() {
           Go find out yourself.
         </motion.p>
       </div>
-    </motion.div>
+    </div>
   )
 }

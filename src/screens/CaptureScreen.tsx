@@ -129,7 +129,9 @@ export function CaptureScreen({
       className="fixed inset-0 z-50 flex flex-col bg-canvas"
       initial={{ y: '100%' }}
       animate={{ y: 0 }}
-      exit={{ y: '100%' }}
+      // No exit animation on purpose — see the note in App.tsx. Saving must
+      // close this sheet even when the app has just come back from being
+      // backgrounded, and an exit animation cannot guarantee that.
       transition={{ type: 'spring', stiffness: 320, damping: 36 }}
     >
       <header className="pt-safe shrink-0 border-b border-hairline bg-canvas/90 backdrop-blur-xl">

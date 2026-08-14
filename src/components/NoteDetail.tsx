@@ -46,7 +46,9 @@ export function NoteDetail({ session, onClose }: { session: Session; onClose: ()
       className="fixed inset-0 z-50 flex flex-col bg-canvas"
       initial={{ y: '100%' }}
       animate={{ y: 0 }}
-      exit={{ y: '100%' }}
+      // No exit animation on purpose. This sheet covers the whole screen, and
+      // an AnimatePresence exit cannot complete while iOS has
+      // requestAnimationFrame stopped — leaving it stuck over the app.
       transition={{ type: 'spring', stiffness: 320, damping: 36 }}
     >
       <header className="pt-safe shrink-0 border-b border-hairline">

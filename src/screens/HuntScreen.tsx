@@ -3,8 +3,10 @@ import { motion } from 'framer-motion'
 import { getDomain } from '@/data/domains'
 import { formatDuration } from '@/lib/date'
 import {
+  ALARM_MS,
   alarm,
   audioTimeIn,
+  cancelAlarm,
   startKeepAlive,
   stopKeepAlive,
   unlockAudio,
@@ -12,6 +14,12 @@ import {
 import type { Topic } from '@/data/topics'
 
 const DURATIONS = [10, 20, 30] as const
+
+/**
+ * How long "Time." stays up before the write-up takes over. Slightly longer
+ * than the alarm, so the last pulse is not cut off by the transition.
+ */
+const HANDOFF_MS = ALARM_MS + 250
 
 interface HuntScreenProps {
   topic: Topic
@@ -77,7 +85,20 @@ export function HuntScreen({ topic, onWrite, onAbandon }: HuntScreenProps) {
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [endsAt])
 
-  useEffect(() => stopKeepAlive, [])
+  /*
+   * Leaving this screen at all — finished, abandoned, or written up early —
+   * calls off the alarm. It was booked on the audio clock when the timer
+   * started, so without this a user who finishes in four minutes and writes
+   * their note up still gets chimed at six minutes later, from a hunt they
+   * already completed.
+   */
+  useEffect(
+    () => () => {
+      cancelAlarm()
+      stopKeepAlive()
+    },
+    [],
+  )
 
   const plannedMs = plannedMinutes ? plannedMinutes * 60_000 : 0
   const remaining = endsAt ? Math.max(0, endsAt - now) : plannedMs
@@ -89,6 +110,31 @@ export function HuntScreen({ topic, onWrite, onAbandon }: HuntScreenProps) {
   useEffect(() => {
     if (finished) stopKeepAlive()
   }, [finished])
+
+  /*
+   * When the time is up the hunt is over, so this screen retires itself rather
+   * than sitting there waiting to be dismissed.
+   *
+   * onWrite is read through a ref deliberately. This component re-renders
+   * twice a second while the timer runs, and the parent passes a fresh
+   * callback each time — depending on it directly would reset the timeout on
+   * every tick and the hand-off would never fire.
+   *
+   * If the phone was locked when the timer expired, `finished` only flips on
+   * the first tick after the app comes back, so the user returns, hears the
+   * alarm, and is handed to the editor.
+   */
+  const writeRef = useRef(onWrite)
+  writeRef.current = onWrite
+
+  useEffect(() => {
+    if (!finished) return
+    const id = window.setTimeout(
+      () => writeRef.current(startedAt.current, plannedMs),
+      HANDOFF_MS,
+    )
+    return () => window.clearTimeout(id)
+  }, [finished, plannedMs])
 
   function start(minutes: number) {
     // Both of these need the user gesture that got us here.
@@ -105,7 +151,9 @@ export function HuntScreen({ topic, onWrite, onAbandon }: HuntScreenProps) {
       className="fixed inset-0 z-50 flex flex-col bg-canvas"
       initial={{ y: '100%' }}
       animate={{ y: 0 }}
-      exit={{ y: '100%' }}
+      // No exit animation on purpose — see the note in App.tsx. An exit here
+      // would need AnimatePresence, which cannot unmount this screen while
+      // iOS has requestAnimationFrame stopped.
       transition={{ type: 'spring', stiffness: 320, damping: 36 }}
     >
       <header className="pt-safe shrink-0 px-5">
@@ -141,7 +189,7 @@ export function HuntScreen({ topic, onWrite, onAbandon }: HuntScreenProps) {
             </Dial>
             <p className="mt-5 max-w-[265px] text-[13px] leading-relaxed text-ink-faint">
               {finished
-                ? 'Time. Write up what you found while it is still fresh.'
+                ? 'Time. Taking you to the write-up while it is still fresh…'
                 : 'Put the phone down. Go and look it up properly — books, people, places, the long way round.'}
             </p>
             {!finished && (

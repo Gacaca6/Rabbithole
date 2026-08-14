@@ -11,6 +11,9 @@ let context: AudioContext | null = null
 let master: GainNode | null = null
 let enabled = true
 
+/** Alarm voices booked on the audio clock but not yet played. */
+let pendingAlarm: { osc: OscillatorNode; gain: GainNode }[] = []
+
 /** Must be called from inside a user gesture — iOS refuses to start audio otherwise. */
 export function unlockAudio(): void {
   if (context) {
@@ -113,8 +116,41 @@ export function alarm(whenSeconds = 0): void {
       gain.connect(master!)
       osc.start(at)
       osc.stop(at + 0.36)
+
+      // Held so the alarm can be called off if the hunt ends early.
+      pendingAlarm.push({ osc, gain })
+      osc.onended = () => {
+        pendingAlarm = pendingAlarm.filter((node) => node.osc !== osc)
+      }
     })
   })
+}
+
+/** How long a full alarm takes to play out, in ms. */
+export const ALARM_MS = 1750
+
+/**
+ * Calls off an alarm that was scheduled but has not sounded yet.
+ *
+ * The alarm is booked on the audio clock the moment the timer starts, so
+ * without this a user who finishes early and writes their note up would still
+ * get chimed at from a hunt they already completed.
+ */
+export function cancelAlarm(): void {
+  const nodes = pendingAlarm
+  pendingAlarm = []
+  if (!context) return
+  const now = context.currentTime
+  for (const { osc, gain } of nodes) {
+    try {
+      // Silence first: stopping a node that is already mid-pulse would clip.
+      gain.gain.cancelScheduledValues(now)
+      gain.gain.setValueAtTime(0, now)
+      osc.stop(now)
+    } catch {
+      /* Already stopped — nothing to call off. */
+    }
+  }
 }
 
 /** AudioContext time, for scheduling an alarm a known number of seconds out. */

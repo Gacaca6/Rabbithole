@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { AnimatePresence } from 'framer-motion'
 import { Screen } from '@/components/Screen'
 import { NoteDetail, StrengthBar } from '@/components/NoteDetail'
 import { listSessions } from '@/db/sessions'
@@ -81,9 +80,9 @@ export function NotesScreen() {
         )}
       </Screen>
 
-      <AnimatePresence>
-        {open && <NoteDetail session={open} onClose={() => setOpen(null)} />}
-      </AnimatePresence>
+      {/* Not wrapped in AnimatePresence — a full-screen sheet must be able to
+          close without waiting on an animation frame. See App.tsx. */}
+      {open && <NoteDetail session={open} onClose={() => setOpen(null)} />}
     </>
   )
 }
