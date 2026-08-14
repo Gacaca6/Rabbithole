@@ -39,8 +39,12 @@ const ProfileScreen = lazy(() =>
 
 const EMPTY_TOTALS: Totals = { completed: 0, domains: 0, words: 0, consolidated: 0, huntMs: 0 }
 
-/** Long enough for the splash rings to finish arriving. */
-const SPLASH_MS = 1500
+/**
+ * Just long enough for the splash rings and title to finish arriving (~1.2s).
+ * The native launch screen before this is blank, so every millisecond here is
+ * one the user spends looking at nothing.
+ */
+const SPLASH_MS = 1250
 
 type Phase =
   | { kind: 'idle' }

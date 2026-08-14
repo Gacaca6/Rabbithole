@@ -161,6 +161,14 @@ Animated in-app splash carrying the app mark · five-panel onboarding with its o
 panel · 22 native `apple-touch-startup-image` launch images across 11 iPhone sizes in both colour
 schemes, cached on demand rather than precached.
 
+The launch images are deliberately **blank** — flat canvas colour, no logo. One is still required,
+because iOS paints something between the icon tap and React's first render and only honours a
+startup image whose media query matches the device exactly; with no match you get a screen you do
+not control, and a white flash into a black app is the worst version of that. Putting the mark
+there as well would show it twice, static then animating, which reads as two splash screens. Blank
+launch image plus the animated in-app splash on the same background is one splash and no flash —
+and it costs 62kB across all 22 files instead of 787kB.
+
 **Phase 3 — Session & Capture** ✅ *complete*
 Timed hunt with 10/20/30 minute commitment, elapsed derived from wall-clock timestamps so
 backgrounding cannot stop it · capture editor with paste block and cadence heuristic · required
