@@ -52,6 +52,19 @@ export async function markActiveToday(now: number = Date.now()): Promise<Profile
   return next
 }
 
+/**
+ * Which day of the user's own journey today is, 1-indexed and counted in local
+ * calendar days.
+ *
+ * Deliberately not the streak. The header reads "Day N", and a streak resets
+ * to 1 the moment a day is missed — which would tell someone on their
+ * fortieth day that they are on day one. The streak still lives in Profile,
+ * where it is labelled as one.
+ */
+export function dayNumber(profile: Profile, now: number = Date.now()): number {
+  return daysBetweenKeys(dayKey(profile.createdAt), dayKey(now)) + 1
+}
+
 /** A streak is only "live" if it was continued today or yesterday. */
 export function isStreakLive(profile: Profile, now: number = Date.now()): boolean {
   if (!profile.lastActiveDay) return false

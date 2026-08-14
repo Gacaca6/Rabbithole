@@ -2,6 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { getDomain } from '@/data/domains'
 import { formatDuration } from '@/lib/date'
+import {
+  alarm,
+  audioTimeIn,
+  startKeepAlive,
+  stopKeepAlive,
+  unlockAudio,
+} from '@/lib/audio'
 import type { Topic } from '@/data/topics'
 
 const DURATIONS = [10, 20, 30] as const
@@ -19,6 +26,7 @@ export function HuntScreen({ topic, onWrite, onAbandon }: HuntScreenProps) {
   const [endsAt, setEndsAt] = useState<number | null>(null)
   const [now, setNow] = useState(Date.now())
   const startedAt = useRef(Date.now())
+  const alarmSounded = useRef(false)
 
   /**
    * Elapsed time is derived from wall-clock timestamps, never accumulated from
@@ -32,13 +40,60 @@ export function HuntScreen({ topic, onWrite, onAbandon }: HuntScreenProps) {
     return () => window.clearInterval(id)
   }, [endsAt])
 
+  /*
+   * Sound the alarm when time runs out.
+   *
+   * The alarm is scheduled up front on the AudioContext clock, which keeps
+   * running when the main thread is throttled — so if the app is merely
+   * backgrounded it still goes off at the right moment.
+   *
+   * The visibility handler is the fallback for the case that cannot be
+   * covered: iOS fully suspending the app, which drops scheduled audio
+   * events. It only fires after an actual hide/show cycle, so an app left
+   * open in the foreground never hears the alarm twice.
+   */
+  useEffect(() => {
+    if (!endsAt) return
+
+    const remainingMs = endsAt - Date.now()
+    if (remainingMs > 0) alarm(audioTimeIn(remainingMs / 1000))
+
+    let wasHidden = false
+    function onVisibility() {
+      if (document.hidden) {
+        wasHidden = true
+        return
+      }
+      if (!wasHidden) return
+      wasHidden = false
+      if (Date.now() < endsAt! || alarmSounded.current) return
+      alarmSounded.current = true
+      unlockAudio()
+      alarm()
+      stopKeepAlive()
+    }
+
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [endsAt])
+
+  useEffect(() => stopKeepAlive, [])
+
   const plannedMs = plannedMinutes ? plannedMinutes * 60_000 : 0
   const remaining = endsAt ? Math.max(0, endsAt - now) : plannedMs
   const elapsed = plannedMs - remaining
   const progress = plannedMs > 0 ? Math.min(1, elapsed / plannedMs) : 0
   const finished = Boolean(endsAt) && remaining <= 0
 
+  // Nothing left to wait for, so stop holding the audio session open.
+  useEffect(() => {
+    if (finished) stopKeepAlive()
+  }, [finished])
+
   function start(minutes: number) {
+    // Both of these need the user gesture that got us here.
+    unlockAudio()
+    startKeepAlive()
     setPlannedMinutes(minutes)
     startedAt.current = Date.now()
     setNow(Date.now())
@@ -84,11 +139,17 @@ export function HuntScreen({ topic, onWrite, onAbandon }: HuntScreenProps) {
                 {formatDuration(remaining)}
               </span>
             </Dial>
-            <p className="mt-5 max-w-[260px] text-[13px] leading-relaxed text-ink-faint">
+            <p className="mt-5 max-w-[265px] text-[13px] leading-relaxed text-ink-faint">
               {finished
                 ? 'Time. Write up what you found while it is still fresh.'
                 : 'Put the phone down. Go and look it up properly — books, people, places, the long way round.'}
             </p>
+            {!finished && (
+              <p className="mt-2 max-w-[265px] text-[12px] leading-relaxed text-ink-faint opacity-70">
+                A chime will sound when the time is up. Leave the app open if you can — iPhone
+                silences web apps once the screen locks.
+              </p>
+            )}
           </div>
         ) : (
           <div className="mt-10 w-full max-w-[300px]">

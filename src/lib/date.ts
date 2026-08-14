@@ -21,6 +21,25 @@ export function startOfTomorrow(at: number = Date.now()): number {
   return d.getTime()
 }
 
+/** Never bring a review back sooner than this, however late in the day the
+ *  note was written. Sleeping on it is part of why recall works. */
+export const MIN_REVIEW_GAP_MS = 4 * 60 * 60 * 1000
+
+/**
+ * When a review scheduled `days` from `from` should come due.
+ *
+ * This lands on the START of the target calendar day, not `from + days * 24h`.
+ * A rolling 24-hour clock means a topic written at 6pm yesterday is not due
+ * until 6pm today, so someone opening the app in the morning — the whole point
+ * of "come back tomorrow" — correctly sees nothing and assumes it is broken.
+ */
+export function dueAtFrom(from: number, days: number): number {
+  const d = new Date(from)
+  d.setHours(0, 0, 0, 0)
+  d.setDate(d.getDate() + days)
+  return Math.max(d.getTime(), from + MIN_REVIEW_GAP_MS)
+}
+
 export function formatDuration(ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000))
   const m = Math.floor(total / 60)

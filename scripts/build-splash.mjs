@@ -13,7 +13,21 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 
 const outDir = fileURLToPath(new URL('../public/splash/', import.meta.url))
-const iconPath = fileURLToPath(new URL('../public/icons/icon.svg', import.meta.url))
+/*
+ * The transparent mark, not icon.svg. icon.svg carries its own dark panel,
+ * which composites onto the splash background as a visible square — the exact
+ * thing that makes an iOS launch screen look like a bug rather than a design.
+ */
+const markPath = fileURLToPath(new URL('../public/icons/mark.svg', import.meta.url))
+
+/*
+ * These must match components/Splash.tsx so the native launch image and the
+ * in-app splash are the same picture. The in-app one centres a stack of
+ * icon + title + tagline, which puts the icon's centre this far above the
+ * middle of the screen.
+ */
+const MARK_CSS_PX = 132
+const MARK_OFFSET_CSS_PX = 40
 
 /** width/height in CSS px, plus device pixel ratio. Portrait only — the app is portrait-locked. */
 const DEVICES = [
@@ -42,12 +56,12 @@ const links = []
 for (const device of DEVICES) {
   const width = device.w * device.dpr
   const height = device.h * device.dpr
-  // The icon occupies a quarter of the narrow edge, centred.
-  const iconSize = Math.round(width * 0.26)
+  const markSize = Math.round(MARK_CSS_PX * device.dpr)
+  const offset = Math.round(MARK_OFFSET_CSS_PX * device.dpr)
 
   for (const scheme of SCHEMES) {
-    const icon = await sharp(iconPath, { density: 400 })
-      .resize(iconSize, iconSize)
+    const mark = await sharp(markPath, { density: 400 })
+      .resize(markSize, markSize)
       .png()
       .toBuffer()
 
@@ -56,9 +70,9 @@ for (const device of DEVICES) {
     })
       .composite([
         {
-          input: icon,
-          top: Math.round(height / 2 - iconSize / 2),
-          left: Math.round(width / 2 - iconSize / 2),
+          input: mark,
+          top: Math.round(height / 2 - markSize / 2 - offset),
+          left: Math.round(width / 2 - markSize / 2),
         },
       ])
       .png({ compressionLevel: 9, palette: true })

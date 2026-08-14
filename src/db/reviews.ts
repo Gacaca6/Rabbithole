@@ -1,5 +1,6 @@
 import { db, newId, type Grade, type Review } from './schema'
 import { nextIntervalDays, strengthFor } from '@/lib/scheduling'
+import { dueAtFrom } from '@/lib/date'
 
 /** Unanswered reviews that have come due. */
 export async function getDueReviews(now: number = Date.now()): Promise<Review[]> {
@@ -36,7 +37,7 @@ export async function gradeReview(review: Review, grade: Grade): Promise<void> {
     await db.reviews.add({
       id: newId(),
       topicId: review.topicId,
-      dueAt: now + interval * 86_400_000,
+      dueAt: dueAtFrom(now, interval),
       intervalDays: interval,
       grade: null,
       answeredAt: null,

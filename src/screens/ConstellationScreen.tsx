@@ -362,7 +362,7 @@ export function ConstellationScreen() {
           {selectedNode && selectedSession && (
             <motion.div
               className="absolute inset-x-4 z-20"
-              style={{ bottom: 'calc(var(--tabbar-height) + var(--safe-bottom) + 16px)' }}
+              style={{ bottom: 'calc(var(--tabbar-total) + 16px)' }}
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 16 }}

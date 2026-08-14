@@ -77,7 +77,17 @@
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --tabbar-height: 56px;
+  --tabbar-height: 50px;
+  /*
+   * The home indicator is a 5pt bar sitting ~8pt off the bottom, but the safe
+   * inset reserves the full 34pt. Padding by all of it strands the tab bar in
+   * mid-air. Native apps tuck in under it — this reclaims 12pt while keeping
+   * the icons clear of the indicator, and never goes below 6px on devices
+   * with no inset at all.
+   */
+  --tabbar-safe: max(calc(var(--safe-bottom) - 12px), 6px);
+  /** Total height the tab bar occupies, for content that must clear it. */
+  --tabbar-total: calc(var(--tabbar-height) + var(--tabbar-safe));
   /*
    * safe-area-inset-top ends exactly at the bottom edge of the status bar, so
    * padding by it alone leaves a title touching the clock and battery icons.
@@ -236,7 +246,7 @@ button {
   }
   /* Clears the tab bar and the home indicator in one go. */
   .pb-tabbar {
-    padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom) + 1rem);
+    padding-bottom: calc(var(--tabbar-total) + 1rem);
   }
 
   /* The one piece of glow that survives on a pure-black canvas. */

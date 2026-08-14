@@ -1,6 +1,7 @@
 import { db, newId, type IntegritySignals, type Session, type Source, type Spin } from './schema'
 import { markActiveToday } from './profile'
 import { getTopicStrengths } from './reviews'
+import { dueAtFrom } from '@/lib/date'
 import type { Topic } from '@/data/topics'
 
 /** Days until the first recall check. Everything after this is scheduled by
@@ -73,7 +74,7 @@ export async function completeSession(input: CompleteSessionInput): Promise<void
     await db.reviews.add({
       id: newId(),
       topicId: input.topicId,
-      dueAt: now + FIRST_REVIEW_DAYS * 86_400_000,
+      dueAt: dueAtFrom(now, FIRST_REVIEW_DAYS),
       intervalDays: FIRST_REVIEW_DAYS,
       grade: null,
       answeredAt: null,

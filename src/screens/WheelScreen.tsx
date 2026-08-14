@@ -23,7 +23,7 @@ export interface Landing {
 }
 
 interface WheelScreenProps {
-  streak: number
+  dayNumber: number
   landing: Landing | null
   dueCount: number
   spinsToday: number
@@ -34,7 +34,7 @@ interface WheelScreenProps {
 }
 
 export function WheelScreen({
-  streak,
+  dayNumber,
   landing,
   dueCount,
   spinsToday,
@@ -201,7 +201,7 @@ export function WheelScreen({
         <div className="flex items-center justify-between pb-1">
           <h1 className="font-display text-[24px] leading-none tracking-tight">Rabbit Hole</h1>
           <span className="numeric rounded-full border border-hairline px-3 py-1 text-[11px] text-ink-faint">
-            Day {Math.max(1, streak)}
+            Day {dayNumber}
           </span>
         </div>
 

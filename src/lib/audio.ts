@@ -84,6 +84,116 @@ export function thud(): void {
   osc.stop(now + 0.34)
 }
 
+/**
+ * The hunt timer alarm: three insistent rising pulses, loud enough to notice
+ * from across a room but not startling.
+ *
+ * `whenSeconds` schedules it on the AudioContext clock rather than via
+ * setTimeout. The audio clock keeps running (and stays sample-accurate) even
+ * when the main thread is being throttled, which is the difference between an
+ * alarm that fires and one that arrives forty seconds late.
+ */
+export function alarm(whenSeconds = 0): void {
+  if (!canPlay() || !context || !master) return
+  const start = whenSeconds > 0 ? whenSeconds : context.currentTime
+  ;[0, 0.62, 1.24].forEach((offset) => {
+    ;[0, 0.16].forEach((step, index) => {
+      const osc = context!.createOscillator()
+      const gain = context!.createGain()
+      const at = start + offset + step
+
+      osc.type = 'triangle'
+      osc.frequency.value = index === 0 ? 660 : 990
+
+      gain.gain.setValueAtTime(0.0001, at)
+      gain.gain.exponentialRampToValueAtTime(0.28, at + 0.015)
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.34)
+
+      osc.connect(gain)
+      gain.connect(master!)
+      osc.start(at)
+      osc.stop(at + 0.36)
+    })
+  })
+}
+
+/** AudioContext time, for scheduling an alarm a known number of seconds out. */
+export function audioTimeIn(seconds: number): number {
+  if (!context) return 0
+  return context.currentTime + seconds
+}
+
+export function audioReady(): boolean {
+  return canPlay()
+}
+
+/**
+ * Builds a genuinely silent WAV of `seconds` length as a blob URL.
+ *
+ * It has to contain real (zero-valued) samples: a WAV with an empty data
+ * chunk ends the instant it starts, and `loop` on a zero-length media element
+ * does not keep an audio session open. 8kHz mono is plenty for silence —
+ * one second costs 16kB of memory and nothing on the network.
+ */
+function silentWavUrl(seconds = 1): string {
+  const sampleRate = 8000
+  const samples = sampleRate * seconds
+  const dataBytes = samples * 2
+  const buffer = new ArrayBuffer(44 + dataBytes)
+  const view = new DataView(buffer)
+  const ascii = (offset: number, text: string) => {
+    for (let i = 0; i < text.length; i += 1) view.setUint8(offset + i, text.charCodeAt(i))
+  }
+
+  ascii(0, 'RIFF')
+  view.setUint32(4, 36 + dataBytes, true)
+  ascii(8, 'WAVE')
+  ascii(12, 'fmt ')
+  view.setUint32(16, 16, true) // PCM header size
+  view.setUint16(20, 1, true) // PCM
+  view.setUint16(22, 1, true) // mono
+  view.setUint32(24, sampleRate, true)
+  view.setUint32(28, sampleRate * 2, true) // byte rate
+  view.setUint16(32, 2, true) // block align
+  view.setUint16(34, 16, true) // bits per sample
+  ascii(36, 'data')
+  view.setUint32(40, dataBytes, true)
+  // Sample data is left as zeros — that is the silence.
+
+  return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }))
+}
+
+/*
+ * iOS only keeps a page's audio alive in the background while a media element
+ * is actually playing. Without this the AudioContext is suspended the instant
+ * the user leaves the app — which is exactly when they are off researching and
+ * most need the timer to still go off.
+ *
+ * This is a genuine mitigation, not a guarantee: once the screen locks, iOS
+ * can still suspend everything. The hunt screen says so rather than promising
+ * an alarm it cannot always deliver.
+ */
+let keepAlive: HTMLAudioElement | null = null
+
+export function startKeepAlive(): void {
+  if (!enabled) return
+  if (!keepAlive) {
+    keepAlive = new Audio(silentWavUrl(1))
+    keepAlive.loop = true
+    keepAlive.volume = 0.01
+    keepAlive.setAttribute('playsinline', '')
+  }
+  void keepAlive.play().catch(() => {
+    /* Blocked without a gesture; the foreground timer still works. */
+  })
+}
+
+export function stopKeepAlive(): void {
+  if (!keepAlive) return
+  keepAlive.pause()
+  keepAlive.currentTime = 0
+}
+
 /** Two rising notes, used when a note is saved or a recall is graded. */
 export function chime(): void {
   if (!canPlay() || !context || !master) return

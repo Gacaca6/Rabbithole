@@ -5,7 +5,7 @@ import { TabBar, type Tab } from '@/components/TabBar'
 import { InstallCoach } from '@/components/InstallCoach'
 import { Splash } from '@/components/Splash'
 import { WheelScreen, type Landing } from '@/screens/WheelScreen'
-import { countSpinsToday, getProfile, markOnboarded, updateSettings } from '@/db/profile'
+import { countSpinsToday, dayNumber, getProfile, markOnboarded, updateSettings } from '@/db/profile'
 import { getTotals, type Totals } from '@/db/sessions'
 import { countDueReviews } from '@/db/reviews'
 import { requestPersistentStorage } from '@/lib/platform'
@@ -120,7 +120,7 @@ export default function App() {
           <main className="h-full">
             {tab === 'spin' && (
               <WheelScreen
-                streak={profile.streak}
+                dayNumber={dayNumber(profile)}
                 landing={landing}
                 dueCount={dueCount}
                 spinsToday={spinsToday}
@@ -178,7 +178,7 @@ export default function App() {
         {toast && (
           <motion.div
             className="pointer-events-none fixed inset-x-5 z-40 rounded-2xl border border-hairline bg-raised px-4 py-3 text-center text-[13px] text-ink-dim shadow-xl"
-            style={{ bottom: 'calc(var(--tabbar-height) + var(--safe-bottom) + 12px)' }}
+            style={{ bottom: 'calc(var(--tabbar-total) + 12px)' }}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}

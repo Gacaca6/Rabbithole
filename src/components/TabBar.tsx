@@ -68,7 +68,7 @@ export function TabBar({ active, onChange, dueCount = 0 }: TabBarProps) {
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-canvas/85 backdrop-blur-xl"
-      style={{ paddingBottom: 'var(--safe-bottom)' }}
+      style={{ paddingBottom: 'var(--tabbar-safe)' }}
     >
       <ul className="flex h-[var(--tabbar-height)] items-stretch">
         {TABS.map((tab) => {

@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { DomainId } from '@/data/domains'
 import type { ThemePreference } from '@/lib/theme'
+import { dueAtFrom } from '@/lib/date'
 
 /** A wheel spin. Created the moment the wheel stops. */
 export interface Spin {
@@ -83,12 +84,35 @@ class RabbitHoleDB extends Dexie {
 
   constructor() {
     super('rabbit-hole')
-    this.version(1).stores({
+
+    const stores = {
       spins: 'id, topicId, domain, spunAt, state',
       sessions: 'id, spinId, topicId, startedAt',
       reviews: 'id, topicId, dueAt, answeredAt',
       profile: 'id',
-    })
+    }
+
+    this.version(1).stores(stores)
+
+    /*
+     * v2 — reviews used to be scheduled as `createdAt + days * 24h`, so a note
+     * written at 6pm was not due until 6pm the following day and the Recall
+     * tab looked empty all morning. Reviews now land on the start of the
+     * target calendar day. Rewrite every unanswered review so existing users
+     * are not left waiting on the old clock.
+     */
+    this.version(2)
+      .stores(stores)
+      .upgrade(async (tx) => {
+        await tx
+          .table<Review>('reviews')
+          .toCollection()
+          .modify((review) => {
+            if (review.answeredAt !== null) return
+            const scheduledAt = review.dueAt - review.intervalDays * 86_400_000
+            review.dueAt = dueAtFrom(scheduledAt, review.intervalDays)
+          })
+      })
   }
 }
 
