@@ -1,12 +1,12 @@
 export const DOMAIN_IDS = [
-  'history',
-  'science',
+  'evidence',
+  'body',
+  'systems',
+  'power',
+  'money',
   'mind',
-  'earth',
-  'culture',
-  'mechanism',
-  'art',
-  'society',
+  'making',
+  'living',
 ] as const
 
 export type DomainId = (typeof DOMAIN_IDS)[number]
@@ -16,62 +16,80 @@ export interface Domain {
   label: string
   /** Shown under the topic on the reveal card. */
   tagline: string
+  /** What researching anything in here is meant to give you. */
+  payoff: string
   /** Hex, mirrored from the --color-<id> tokens in styles/index.css. */
   color: string
 }
 
 /**
- * Wheel order is this array's order. Neighbours are deliberately from
- * different hue families so the disc reads clearly at iPhone width.
+ * The eight segments are lenses, not school subjects.
+ *
+ * A subject taxonomy (History, Science, Art) is a filing system: it says where
+ * a topic came from, never why it is worth your time. Cut as lenses, the
+ * segment itself states what you get for the effort — and any subject can
+ * still enter, provided it arrives as a transferable idea rather than as a
+ * fact about a particular object.
+ *
+ * Wheel order is this array's order. Neighbours are from different hue
+ * families so the disc reads clearly at iPhone width.
  */
 export const DOMAINS: readonly Domain[] = [
   {
-    id: 'history',
-    label: 'History',
-    tagline: 'What actually happened',
+    id: 'evidence',
+    label: 'Evidence',
+    tagline: 'How to know what is true',
+    payoff: 'Judging claims, studies and sources without taking anyone’s word for it.',
+    color: '#4FC3F7',
+  },
+  {
+    id: 'body',
+    label: 'Body',
+    tagline: 'The one you live in',
+    payoff: 'What is established about health, and what is merely being sold to you.',
     color: '#E8A33D',
   },
   {
-    id: 'science',
-    label: 'Science',
-    tagline: 'How the universe behaves',
-    color: '#4FC3F7',
+    id: 'systems',
+    label: 'Systems',
+    tagline: 'Why things behave as they do',
+    payoff: 'Feedback, incentives and side effects — why fixes so often backfire.',
+    color: '#4DD0A0',
+  },
+  {
+    id: 'power',
+    label: 'Power',
+    tagline: 'How decisions get made',
+    payoff: 'Who actually decides, by what rules, and what recourse you have.',
+    color: '#B388FF',
+  },
+  {
+    id: 'money',
+    label: 'Money',
+    tagline: 'How value moves',
+    payoff: 'Interest, risk, insurance and the arithmetic behind most bad deals.',
+    color: '#9CE37D',
   },
   {
     id: 'mind',
     label: 'Mind',
-    tagline: 'Thinking about thinking',
+    tagline: 'How thinking actually works',
+    payoff: 'Memory, attention and bias — including your own, working against you.',
     color: '#FF8FAB',
   },
   {
-    id: 'earth',
-    label: 'Earth',
-    tagline: 'The ground under everything',
-    color: '#4DD0A0',
-  },
-  {
-    id: 'culture',
-    label: 'Culture',
-    tagline: 'How people live',
-    color: '#FFD166',
-  },
-  {
-    id: 'mechanism',
-    label: 'Mechanism',
-    tagline: 'How the made world works',
+    id: 'making',
+    label: 'Making',
+    tagline: 'How the built world works',
+    payoff: 'The machines, materials and infrastructure you depend on daily.',
     color: '#7C9EFF',
   },
   {
-    id: 'art',
-    label: 'Art',
-    tagline: 'What people made on purpose',
-    color: '#B388FF',
-  },
-  {
-    id: 'society',
-    label: 'Society',
-    tagline: 'How we organise ourselves',
-    color: '#9CE37D',
+    id: 'living',
+    label: 'Living',
+    tagline: 'How to live well',
+    payoff: 'Ethics, culture and meaning — the questions that do not have datasets.',
+    color: '#FFD166',
   },
 ] as const
 
@@ -81,4 +99,25 @@ export function getDomain(id: DomainId): Domain {
   const domain = BY_ID.get(id)
   if (!domain) throw new Error(`Unknown domain: ${id}`)
   return domain
+}
+
+/**
+ * Domains used by earlier versions of the app. Spins and sessions stored
+ * before the wheel was re-cut still carry these, so anything reading a stored
+ * domain has to be able to resolve them or a user's own history breaks.
+ */
+const LEGACY_DOMAINS: Record<string, DomainId> = {
+  history: 'power',
+  science: 'evidence',
+  earth: 'systems',
+  culture: 'living',
+  mechanism: 'making',
+  art: 'living',
+  society: 'power',
+  mind: 'mind',
+}
+
+export function resolveDomain(id: string): DomainId {
+  if (BY_ID.has(id as DomainId)) return id as DomainId
+  return LEGACY_DOMAINS[id] ?? 'living'
 }

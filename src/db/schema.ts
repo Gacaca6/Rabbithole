@@ -30,6 +30,9 @@ export interface IntegritySignals {
   burstFlags: number
 }
 
+/** The user's ruling on the topic's claim, after checking it against sources. */
+export type Verdict = 'true' | 'misleading' | 'false' | 'unclear'
+
 export interface Session {
   id: string
   spinId: string
@@ -38,6 +41,12 @@ export interface Session {
   endedAt: number | null
   plannedMs: number
   note: string
+  /**
+   * Verdict on the topic's claim, and the evidence behind it. Absent on
+   * sessions written before claims existed.
+   */
+  verdict?: Verdict
+  verdictNote?: string
   /** "What surprised you?" — required, and the strongest encoding cue we have. */
   surprise: string
   sources: Source[]

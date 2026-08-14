@@ -11,14 +11,14 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const DOMAINS = {
-  history: 'h',
-  science: 's',
-  mind: 'm',
-  earth: 'e',
-  culture: 'c',
-  mechanism: 'k',
-  art: 'a',
-  society: 'y',
+  evidence: 'ev',
+  body: 'bo',
+  systems: 'sy',
+  power: 'po',
+  money: 'mo',
+  mind: 'mi',
+  making: 'mk',
+  living: 'li',
 }
 
 const dir = fileURLToPath(new URL('../src/data/topics/', import.meta.url))
@@ -64,6 +64,23 @@ for (const [domain, prefix] of Object.entries(DOMAINS)) {
       if (/\b(because it is|the answer is|this means that|in short,)\b/i.test(topic.prompt)) {
         errors.push(`${where} prompt looks like it is explaining rather than asking`)
       }
+    }
+
+    /*
+     * The claim is what makes a topic checkable rather than merely readable.
+     * It has to be a flat assertion the user can rule on — so no question
+     * marks, and long enough to actually say something.
+     */
+    if (typeof topic?.claim !== 'string' || topic.claim.length < 20) {
+      errors.push(`${where} needs a claim to verify or debunk`)
+    } else {
+      if (topic.claim.includes('?')) {
+        errors.push(`${where} claim is phrased as a question — it must be a statement to rule on`)
+      }
+      if (!/\.$/.test(topic.claim.trim())) {
+        errors.push(`${where} claim should end with a full stop`)
+      }
+      if (topic.claim.length > 160) warnings.push(`${where} claim is long (${topic.claim.length})`)
     }
 
     if (!Array.isArray(topic?.tags) || topic.tags.length < 2) {

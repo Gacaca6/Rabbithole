@@ -36,14 +36,14 @@
 
   /* Domain hues. These stay constant across themes — the wheel is a
      physical object and should look the same under any lighting. */
-  --color-history: #e8a33d;
-  --color-science: #4fc3f7;
+  --color-evidence: #4fc3f7;
+  --color-body: #e8a33d;
+  --color-systems: #4dd0a0;
+  --color-power: #b388ff;
+  --color-money: #9ce37d;
   --color-mind: #ff8fab;
-  --color-earth: #4dd0a0;
-  --color-culture: #ffd166;
-  --color-mechanism: #7c9eff;
-  --color-art: #b388ff;
-  --color-society: #9ce37d;
+  --color-making: #7c9eff;
+  --color-living: #ffd166;
 
   --font-sans:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
@@ -63,14 +63,14 @@
    text-safe variants, referenced as var(--ink-<domain>).
    ------------------------------------------------------------------ */
 :root {
-  --ink-history: var(--color-history);
-  --ink-science: var(--color-science);
+  --ink-evidence: var(--color-evidence);
+  --ink-body: var(--color-body);
+  --ink-systems: var(--color-systems);
+  --ink-power: var(--color-power);
+  --ink-money: var(--color-money);
   --ink-mind: var(--color-mind);
-  --ink-earth: var(--color-earth);
-  --ink-culture: var(--color-culture);
-  --ink-mechanism: var(--color-mechanism);
-  --ink-art: var(--color-art);
-  --ink-society: var(--color-society);
+  --ink-making: var(--color-making);
+  --ink-living: var(--color-living);
 
   --glow-strength: 0.5;
   --wheel-base: #0b0b13;
@@ -115,14 +115,14 @@
   --color-glow-soft: #8b7bff;
 
   /* Darkened to clear 4.5:1 against white. */
-  --ink-history: #a4670a;
-  --ink-science: #0369a1;
+  --ink-evidence: #0369a1;
+  --ink-body: #a4670a;
+  --ink-systems: #047857;
+  --ink-power: #6d28d9;
+  --ink-money: #4d7c0f;
   --ink-mind: #c2185b;
-  --ink-earth: #047857;
-  --ink-culture: #9a6b06;
-  --ink-mechanism: #3f51b5;
-  --ink-art: #6d28d9;
-  --ink-society: #4d7c0f;
+  --ink-making: #3f51b5;
+  --ink-living: #9a6b06;
 
   --glow-strength: 0.28;
   --wheel-base: #ffffff;

@@ -3,7 +3,14 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { getDomain } from '@/data/domains'
 import type { Topic } from '@/data/topics'
 import { completeSession, countWords, discardSpin } from '@/db/sessions'
-import type { Source, SourceKind } from '@/db/schema'
+import type { Source, SourceKind, Verdict } from '@/db/schema'
+
+const VERDICTS: { value: Verdict; label: string }[] = [
+  { value: 'true', label: 'True' },
+  { value: 'misleading', label: 'Misleading' },
+  { value: 'false', label: 'False' },
+  { value: 'unclear', label: 'Can’t tell' },
+]
 
 const MIN_WORDS = 30
 const MIN_SOURCES = 2
@@ -43,6 +50,8 @@ export function CaptureScreen({
     { kind: 'web', reference: '' },
     { kind: 'book', reference: '' },
   ])
+  const [verdict, setVerdict] = useState<Verdict | null>(null)
+  const [verdictNote, setVerdictNote] = useState('')
   const [pasteNotice, setPasteNotice] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -84,8 +93,13 @@ export function CaptureScreen({
     (s) => SOURCE_KINDS.find((k) => k.value === s.kind)?.offline,
   )
 
+  const needsVerdict = Boolean(topic.claim)
+
   const checks = [
     { done: words >= MIN_WORDS, label: `${MIN_WORDS} words in your own words`, detail: `${words}/${MIN_WORDS}` },
+    ...(needsVerdict
+      ? [{ done: verdict !== null && verdictNote.trim().length >= 10, label: 'A ruling on the claim, with evidence', detail: '' }]
+      : []),
     { done: surprise.trim().length >= 3, label: 'One thing that surprised you', detail: '' },
     {
       done: filledSources.length >= MIN_SOURCES && hasOfflineSource,
@@ -106,6 +120,8 @@ export function CaptureScreen({
         plannedMs,
         note,
         surprise,
+        verdict: verdict ?? 'unclear',
+        verdictNote,
         sources: filledSources.map((s) => ({ ...s, reference: s.reference.trim() })),
         integrity: { ...integrity.current },
       })
@@ -183,6 +199,49 @@ export function CaptureScreen({
             </span>
           </div>
         </Field>
+
+        {needsVerdict && (
+          <Field
+            label="The claim"
+            hint="You were asked to check this. Rule on it, and say what your sources actually showed."
+          >
+            <p className="mb-3 rounded-2xl border border-hairline bg-surface px-4 py-3 text-[14px] leading-relaxed">
+              “{topic.claim}”
+            </p>
+            <div
+              role="radiogroup"
+              aria-label="Your verdict on the claim"
+              className="mb-2 grid grid-cols-4 gap-1.5"
+            >
+              {VERDICTS.map((option) => {
+                const active = verdict === option.value
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setVerdict(option.value)}
+                    className={`tap-target rounded-xl border px-1 text-[12.5px] font-medium transition-colors duration-200 ${
+                      active
+                        ? 'border-transparent bg-selected text-ink shadow-sm'
+                        : 'border-hairline text-ink-faint'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
+            <AutoTextarea
+              value={verdictNote}
+              onChange={setVerdictNote}
+              onPaste={blockPaste}
+              placeholder="What did your sources actually say?"
+              minRows={2}
+            />
+          </Field>
+        )}
 
         <Field
           label="What surprised you?"

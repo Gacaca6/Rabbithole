@@ -180,6 +180,15 @@ export function HuntScreen({ topic, onWrite, onAbandon }: HuntScreenProps) {
         <h1 className="mt-2 font-display text-[29px] leading-[1.12]">{topic.title}</h1>
         <p className="mt-3 max-w-[300px] text-[14px] leading-relaxed text-ink-dim">{topic.prompt}</p>
 
+        {topic.claim && (
+          <div className="mt-4 max-w-[320px] rounded-2xl border border-hairline bg-surface px-4 py-3 text-left">
+            <div className="text-[10px] font-semibold tracking-[0.16em] text-ink-faint uppercase">
+              Check this claim
+            </div>
+            <p className="mt-1.5 text-[13.5px] leading-relaxed">“{topic.claim}”</p>
+          </div>
+        )}
+
         {endsAt ? (
           <div className="mt-9">
             <Dial progress={progress} finished={finished}>

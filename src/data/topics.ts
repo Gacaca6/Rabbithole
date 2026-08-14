@@ -1,12 +1,13 @@
 import { DOMAIN_IDS, type DomainId } from './domains'
-import history from './topics/history.json'
-import science from './topics/science.json'
+import evidence from './topics/evidence.json'
+import body from './topics/body.json'
+import systems from './topics/systems.json'
+import power from './topics/power.json'
+import money from './topics/money.json'
 import mind from './topics/mind.json'
-import earth from './topics/earth.json'
-import culture from './topics/culture.json'
-import mechanism from './topics/mechanism.json'
-import art from './topics/art.json'
-import society from './topics/society.json'
+import making from './topics/making.json'
+import living from './topics/living.json'
+import legacy from './topics/legacy.json'
 
 export interface Topic {
   id: string
@@ -14,6 +15,16 @@ export interface Topic {
   title: string
   /** Always a question. The app never explains a topic — it only ever asks. */
   prompt: string
+  /**
+   * A widely-repeated statement about this topic that the user has to check
+   * against sources and rule true, misleading or false.
+   *
+   * This is the part that cannot be faked. You can paste a summary of a topic;
+   * you cannot paste a judgement you did not reach. It is also the exercise
+   * that transfers furthest — checking a claim is the skill, the topic is
+   * only the occasion for practising it.
+   */
+  claim: string
   tags: string[]
   /** 1 = approachable, 3 = demanding. */
   difficulty: 1 | 2 | 3
@@ -22,20 +33,32 @@ export interface Topic {
 /** A topic as written in the per-domain files, where the domain is implied. */
 type RawTopic = Omit<Topic, 'domain'>
 
+/**
+ * Topics from earlier versions of the bank, kept so that notes written against
+ * them still render. Title, tags and domain only — enough for the Notes tab
+ * and the web — and deliberately excluded from the wheel.
+ */
+interface LegacyTopic {
+  id: string
+  title: string
+  tags: string[]
+  domain: DomainId
+}
+
 /*
  * One file per domain rather than a single bank. It keeps each file small
  * enough to edit by hand, makes conflicts local when topics are added, and
  * removes the repeated "domain" key from several hundred records.
  */
 const BY_FILE: Record<DomainId, RawTopic[]> = {
-  history: history as RawTopic[],
-  science: science as RawTopic[],
+  evidence: evidence as RawTopic[],
+  body: body as RawTopic[],
+  systems: systems as RawTopic[],
+  power: power as RawTopic[],
+  money: money as RawTopic[],
   mind: mind as RawTopic[],
-  earth: earth as RawTopic[],
-  culture: culture as RawTopic[],
-  mechanism: mechanism as RawTopic[],
-  art: art as RawTopic[],
-  society: society as RawTopic[],
+  making: making as RawTopic[],
+  living: living as RawTopic[],
 }
 
 export const TOPICS: Topic[] = DOMAIN_IDS.flatMap((domain) =>
@@ -44,12 +67,31 @@ export const TOPICS: Topic[] = DOMAIN_IDS.flatMap((domain) =>
 
 const BY_ID = new Map(TOPICS.map((t) => [t.id, t]))
 
+/*
+ * Retired topics, resolvable but never served. A live topic always shadows a
+ * legacy entry with the same id, so a topic that survived a rewrite keeps
+ * working exactly as before.
+ */
+const LEGACY_BY_ID = new Map<string, Topic>(
+  (legacy as LegacyTopic[])
+    .filter((t) => !BY_ID.has(t.id))
+    .map((t) => [
+      t.id,
+      {
+        ...t,
+        prompt: 'This topic has since been retired from the wheel.',
+        claim: '',
+        difficulty: 2 as const,
+      },
+    ]),
+)
+
 const BY_DOMAIN = new Map<DomainId, Topic[]>(
   DOMAIN_IDS.map((id) => [id, TOPICS.filter((t) => t.domain === id)]),
 )
 
 export function getTopic(id: string): Topic | undefined {
-  return BY_ID.get(id)
+  return BY_ID.get(id) ?? LEGACY_BY_ID.get(id)
 }
 
 export function topicsInDomain(domain: DomainId): Topic[] {

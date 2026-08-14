@@ -1,4 +1,12 @@
-import { db, newId, type IntegritySignals, type Session, type Source, type Spin } from './schema'
+import {
+  db,
+  newId,
+  type IntegritySignals,
+  type Session,
+  type Source,
+  type Spin,
+  type Verdict,
+} from './schema'
 import { markActiveToday } from './profile'
 import { getTopicStrengths } from './reviews'
 import { dueAtFrom } from '@/lib/date'
@@ -49,6 +57,8 @@ export interface CompleteSessionInput {
   plannedMs: number
   note: string
   surprise: string
+  verdict: Verdict
+  verdictNote: string
   sources: Source[]
   integrity: IntegritySignals
 }
@@ -76,6 +86,8 @@ export async function completeSession(input: CompleteSessionInput): Promise<void
       plannedMs: input.plannedMs,
       note: input.note.trim(),
       surprise: input.surprise.trim(),
+      verdict: input.verdict,
+      verdictNote: input.verdictNote.trim(),
       sources: input.sources,
       wordCount: countWords(input.note),
       integrity: input.integrity,
