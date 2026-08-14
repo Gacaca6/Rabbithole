@@ -143,7 +143,13 @@ Forgot → reset to 1 day.
 
 **Phase 1 — Foundations** ✅ *complete*
 Vite/React/TS scaffold · PWA manifest + service worker · iOS meta, safe areas, dvh, scroll lock ·
-Dexie schema + 80 seeded topics · semantic token layer · install coach · icon pipeline.
+Dexie schema + the topic bank · semantic token layer · install coach · icon pipeline.
+
+**The topic bank** — 509 topics across the 8 domains, one JSON file per domain under
+`src/data/topics/`, validated by `npm run check:topics` on every build. At one spin a day that is
+roughly seventeen months before the wheel runs out, and a topic that has been written up is retired
+permanently rather than recycled. The bank is split into its own build chunk so that shipping a
+code fix does not make anyone re-download it.
 
 **Phase 1b — Theming** ✅ *complete*
 Pure-black canvas with glow retained only on the spin button and the wheel bloom · full light theme

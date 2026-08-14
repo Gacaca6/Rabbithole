@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Wheel } from '@/components/Wheel'
 import { DOMAINS, getDomain } from '@/data/domains'
 import { pickTopic, type Topic } from '@/data/topics'
-import { getSeenTopics, recordSpin } from '@/db/sessions'
+import { getCompletedTopicIds, getSeenTopics, recordSpin } from '@/db/sessions'
 import { chime, thud, tick, unlockAudio } from '@/lib/audio'
 import {
   advance,
@@ -46,6 +46,7 @@ export function WheelScreen({
   const discRef = useRef<SVGSVGElement | null>(null)
   const state = useRef(createWheelState())
   const seen = useRef(new Map<string, number>())
+  const completed = useRef(new Set<string>())
   const lastTickSector = useRef(0)
   const drag = useRef({ active: false, lastAngle: 0, samples: [] as { at: number; angle: number }[] })
 
@@ -59,12 +60,15 @@ export function WheelScreen({
     void getSeenTopics().then((map) => {
       seen.current = map
     })
+    void getCompletedTopicIds().then((ids) => {
+      completed.current = ids
+    })
   }, [])
 
   const resolveLanding = useCallback(async () => {
     const index = sectorAtAngle(state.current.angle)
     const domain = DOMAINS[index]!
-    const topic = pickTopic(domain.id, seen.current)
+    const topic = pickTopic(domain.id, seen.current, completed.current)
     if (!topic) return
     seen.current.set(topic.id, Date.now())
     const record = await recordSpin(topic)

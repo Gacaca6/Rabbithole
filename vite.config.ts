@@ -22,11 +22,23 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,json}'],
         runtimeCaching: [
           {
+            /*
+             * StaleWhileRevalidate, not CacheFirst. These filenames are not
+             * content-hashed — icon-512.png is always icon-512.png — so
+             * CacheFirst pinned whatever bytes were fetched first for a full
+             * year, and redesigned launch art could never reach a device that
+             * had already cached the old version. SWR still serves instantly
+             * from cache but refetches in the background, so a change lands on
+             * the next launch instead of never.
+             *
+             * The cache name is versioned so existing installs drop the old
+             * entries outright rather than waiting for a revalidation.
+             */
             urlPattern: /\/(icons|splash)\/.+\.png$/,
-            handler: 'CacheFirst',
+            handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'rh-images',
-              expiration: { maxEntries: 48, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheName: 'rh-images-v2',
+              expiration: { maxEntries: 48, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },
         ],
@@ -70,6 +82,22 @@ export default defineConfig({
       devOptions: { enabled: false },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        /*
+         * The topic bank is a few hundred kB of data that changes only when
+         * topics are added, while the app code changes on every fix. Keeping
+         * them in one chunk meant every code change re-downloaded the whole
+         * bank. Split, an app update costs a few kB instead of forty — which
+         * matters a great deal on a slow or metered connection.
+         */
+        manualChunks(id) {
+          if (id.includes('/src/data/topics/')) return 'topics'
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

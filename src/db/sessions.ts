@@ -20,6 +20,16 @@ export async function recordSpin(topic: Topic): Promise<Spin> {
   return spin
 }
 
+/**
+ * Every topic that has a note behind it. These are retired from the wheel for
+ * good — a session row only exists once the user has actually written the
+ * topic up.
+ */
+export async function getCompletedTopicIds(): Promise<Set<string>> {
+  const sessions = await db.sessions.toArray()
+  return new Set(sessions.map((s) => s.topicId))
+}
+
 /** topicId -> timestamp last served, used to avoid repeats. */
 export async function getSeenTopics(): Promise<Map<string, number>> {
   const spins = await db.spins.toArray()
